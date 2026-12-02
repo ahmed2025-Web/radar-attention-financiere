@@ -32,7 +32,7 @@ Côté sentiment, le thème **Europe, Brexit & Grèce** est le plus négatif (sc
 ```
 src/01_prepare_data.py   nettoyage, filtrage des titres au format répétitif, échantillon par mois
 src/02_topics.py         embeddings (MiniLM) + BERTopic (UMAP + HDBSCAN), attention mensuelle
-config/themes_labels.csv nommage manuel des thèmes, exclusion des thèmes "format" ou ambigus
+config/themes_labels.csv nommage des thèmes, exclusion des thèmes "format" ou ambigus
 src/03_sentiment.py      sentiment FinBERT : score = P(positif) - P(négatif)
 src/04_signal.py         z-score glissant de l'attention, signal = z-score x sentiment
 app.py                   tableau de bord Streamlit
@@ -55,12 +55,12 @@ Corrections apportées :
 - retrait des titres au format répétitif (ventes d'actions, résultats, relèvements de notes, positions de fonds) : environ 248 000 titres écartés ;
 - nettoyage du texte avant calcul des embeddings (codes boursiers, chiffres, suffixes de site) ;
 - liste de mots génériques exclue des mots-clés (« stock », « market », « shares »...) ;
-- **relecture manuelle** des thèmes obtenus : 19 retenus et nommés, 7 écartés comme « formats », 11 comme ambigus (voir `config/themes_labels.csv`).
+- **examen des thèmes obtenus** (mots-clés et titres d'exemple) : 19 retenus et nommés, 7 écartés comme « formats », 11 comme ambigus (voir `config/themes_labels.csv`).
 
 ## Limites (à connaître avant de s'en servir)
 
 - **43 % des titres ne sont dans aucun thème** (cas normal avec HDBSCAN sur ce type de données). Les thèmes retenus ne représentent qu'environ 19 000 titres sur 62 000.
-- **Le nommage des thèmes est subjectif.** Je l'ai fait d'après les mots-clés et la lecture d'exemples ; je n'ai relu en détail que quelques thèmes (Chine, immobilier, Europe, banques, énergie). Les autres noms reposent surtout sur les mots-clés.
+- **Le nommage des thèmes est subjectif.** Il repose sur les mots-clés et sur des exemples de titres ; seuls quelques thèmes (Chine, immobilier, Europe, banques, énergie) ont été vérifiés en détail. Les autres noms reposent surtout sur les mots-clés.
 - **Peu de titres par thème et par mois** (15 à 50 pour les épisodes d'émergence) : les z-scores extrêmes (jusqu'à 18) sont instables et ne doivent pas être pris au pied de la lettre. Un seuil sur l'écart-type ou davantage de données les stabiliserait.
 - **L'échantillon est plafonné à 500 titres par mois**, tirés au hasard ; l'attention mesurée est une part de cet échantillon.
 - **Le sentiment est calculé sur les titres seuls**, pas sur les articles complets. Environ 63 % sont jugés neutres, ce qui limite l'information portée par le score.

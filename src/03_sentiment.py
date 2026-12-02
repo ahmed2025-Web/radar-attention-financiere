@@ -22,7 +22,7 @@ MAX_TOKENS = 64          # les titres sont courts : 64 tokens suffisent largemen
 
 def main():
     df = pd.read_parquet(IN)
-    # on ne note que les titres des thèmes retenus après relecture manuelle
+    # on ne note que les titres des thèmes retenus après examen des thèmes
     labels = pd.read_csv(LABELS)
     df = df.merge(labels, on="theme", how="left")
     df = df[df["kind"] == "theme"].reset_index(drop=True)
