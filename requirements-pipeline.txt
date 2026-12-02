@@ -6,8 +6,17 @@ bertopic>=0.17
 umap-learn>=0.5
 hdbscan>=0.8.40
 scikit-learn>=1.5
-pandas>=2.2
+# pandas 3 n'est pas encore géré par Evidently 0.7 (import qui échoue) : on reste en 2.x
+pandas>=2.2,<3
 numpy>=2.0
 pyarrow>=15
 plotly>=5.20
 streamlit>=1.40
+pyyaml>=6
+
+# MLOps
+dvc>=3.50
+mlflow>=3
+pandera>=0.20
+evidently>=0.7
+pytest>=8
