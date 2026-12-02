@@ -1,0 +1,32 @@
+# Tous les réglages du pipeline. DVC suit ce fichier (une modification relance les
+# étapes concernées) et MLflow en enregistre une copie à chaque exécution.
+
+prepare:
+  dataset: ashraq/financial-news
+  max_par_mois: 500          # titres conservés par mois
+  date_min: "2010-01-01"     # les dates avant sont invalides (1970)
+  seed: 42
+
+topics:
+  modele_embeddings: sentence-transformers/all-MiniLM-L6-v2
+  nb_themes_cible: 40
+  min_cluster_size: 60
+  min_samples: 10
+  umap_n_neighbors: 30
+  seed: 42
+
+sentiment:
+  modele: ProsusAI/finbert
+  batch: 64
+  max_tokens: 64
+
+signal:
+  fenetre: 12                # mois d'historique pour le z-score
+  min_historique: 6
+  min_titres: 15             # sous ce seuil, le sentiment du mois est ignoré
+  seuil_emergent: 2.0
+
+drift:
+  reference: ["2010-01-01", "2014-12-31"]
+  courant: ["2018-01-01", "2020-06-30"]
+  seuil_part_colonnes: 0.5   # au-delà, on considère qu'il y a une dérive d'ensemble
