@@ -1,0 +1,65 @@
+{
+  "reference": [
+    "2010-01-01",
+    "2014-12-31"
+  ],
+  "courant": [
+    "2018-01-01",
+    "2020-06-30"
+  ],
+  "nb_titres_reference": 9022,
+  "nb_titres_courant": 4113,
+  "nb_colonnes_en_derive": 6,
+  "part_colonnes_en_derive": 0.75,
+  "derive_globale": true,
+  "colonnes": {
+    "sentiment": {
+      "distance": 0.1523,
+      "methode": "Wasserstein distance (normed)",
+      "seuil": 0.1,
+      "derive": true
+    },
+    "p_positive": {
+      "distance": 0.2159,
+      "methode": "Wasserstein distance (normed)",
+      "seuil": 0.1,
+      "derive": true
+    },
+    "p_negative": {
+      "distance": 0.0289,
+      "methode": "Wasserstein distance (normed)",
+      "seuil": 0.1,
+      "derive": false
+    },
+    "p_neutral": {
+      "distance": 0.1865,
+      "methode": "Wasserstein distance (normed)",
+      "seuil": 0.1,
+      "derive": true
+    },
+    "longueur_titre": {
+      "distance": 0.8792,
+      "methode": "Wasserstein distance (normed)",
+      "seuil": 0.1,
+      "derive": true
+    },
+    "label": {
+      "distance": 0.1512,
+      "methode": "Jensen-Shannon distance",
+      "seuil": 0.1,
+      "derive": true
+    },
+    "sentiment_label": {
+      "distance": 0.0639,
+      "methode": "Jensen-Shannon distance",
+      "seuil": 0.1,
+      "derive": false
+    },
+    "publisher": {
+      "distance": 0.6692,
+      "methode": "Jensen-Shannon distance",
+      "seuil": 0.1,
+      "derive": true
+    }
+  }
+}
