@@ -1,0 +1,77 @@
+# Pipeline reproductible : `dvc repro` relance uniquement les étapes dont une dépendance
+# (code, données ou paramètre de params.yaml) a changé. `dvc dag` affiche l'enchaînement.
+#
+# Les gros fichiers intermédiaires sont stockés dans le cache DVC (hors git). Les petits
+# fichiers lus par le tableau de bord restent dans git (`cache: false`) : la démo en ligne
+# fonctionne donc sans DVC.
+stages:
+  prepare:
+    cmd: python src/01_prepare_data.py
+    deps:
+      - src/01_prepare_data.py
+      - src/common.py
+      - src/schemas.py
+    params:
+      - prepare
+    outs:
+      - data/headlines.parquet
+
+  topics:
+    cmd: python src/02_topics.py
+    deps:
+      - src/02_topics.py
+      - src/common.py
+      - src/schemas.py
+      - data/headlines.parquet
+    params:
+      - topics
+    outs:
+      - data/embeddings.npy
+      - data/headlines_topics.parquet
+      - models/bertopic.pkl
+      - data/topics_info.csv:
+          cache: false
+      - data/attention_monthly.parquet:
+          cache: false
+
+  sentiment:
+    cmd: python src/03_sentiment.py
+    deps:
+      - src/03_sentiment.py
+      - src/common.py
+      - src/schemas.py
+      - data/headlines_topics.parquet
+      - config/themes_labels.csv
+    params:
+      - sentiment
+    outs:
+      - data/headlines_sentiment.parquet:
+          cache: false
+
+  signal:
+    cmd: python src/04_signal.py
+    deps:
+      - src/04_signal.py
+      - src/common.py
+      - src/schemas.py
+      - data/headlines_sentiment.parquet
+      - data/headlines_topics.parquet
+    params:
+      - signal
+    outs:
+      - data/signal_monthly.parquet:
+          cache: false
+
+  drift:
+    cmd: python src/05_drift.py
+    deps:
+      - src/05_drift.py
+      - src/common.py
+      - data/headlines_sentiment.parquet
+    params:
+      - drift
+    outs:
+      - reports/drift.html
+    metrics:
+      - reports/drift_metrics.json:
+          cache: false

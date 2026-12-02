@@ -5,3 +5,8 @@ __pycache__/
 data/embeddings.npy
 data/headlines.parquet
 data/headlines_topics.parquet
+
+# suivi MLflow local (reconstructible)
+mlflow.db
+mlartifacts/
+mlruns/

@@ -1,0 +1,181 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python src/01_prepare_data.py
+    deps:
+    - path: src/01_prepare_data.py
+      hash: md5
+      md5: 6614d61d8b27fccd028b581bf59e9c10
+      size: 5230
+    - path: src/common.py
+      hash: md5
+      md5: 44a613b80dac9b2fe1e39bfe649aed3b
+      size: 1358
+    - path: src/schemas.py
+      hash: md5
+      md5: 496cf4339af13b1512fe45de1366079e
+      size: 3442
+    params:
+      params.yaml:
+        prepare:
+          dataset: ashraq/financial-news
+          max_par_mois: 500
+          date_min: '2010-01-01'
+          seed: 42
+    outs:
+    - path: data/headlines.parquet
+      hash: md5
+      md5: f07bc3f3e7cd1858b4e133ca069353aa
+      size: 4731037
+  topics:
+    cmd: python src/02_topics.py
+    deps:
+    - path: data/headlines.parquet
+      hash: md5
+      md5: f07bc3f3e7cd1858b4e133ca069353aa
+      size: 4731037
+    - path: src/02_topics.py
+      hash: md5
+      md5: b99eabe192cfaba92e5eab90128dade0
+      size: 5883
+    - path: src/common.py
+      hash: md5
+      md5: 44a613b80dac9b2fe1e39bfe649aed3b
+      size: 1358
+    - path: src/schemas.py
+      hash: md5
+      md5: 496cf4339af13b1512fe45de1366079e
+      size: 3442
+    params:
+      params.yaml:
+        topics:
+          modele_embeddings: sentence-transformers/all-MiniLM-L6-v2
+          nb_themes_cible: 40
+          min_cluster_size: 60
+          min_samples: 10
+          umap_n_neighbors: 30
+          seed: 42
+    outs:
+    - path: data/attention_monthly.parquet
+      hash: md5
+      md5: 2fa23b5a65884e3798613a591c0503f1
+      size: 15594
+    - path: data/embeddings.npy
+      hash: md5
+      md5: 5cc8cf7a1c4327f9fc0276250204a78f
+      size: 94723712
+    - path: data/headlines_topics.parquet
+      hash: md5
+      md5: eba24ae1cfedcd2ade0bfecd3bc7560f
+      size: 4776514
+    - path: data/topics_info.csv
+      hash: md5
+      md5: d7dd2008a6dc28577b3f5f15f835b7e6
+      size: 2182
+    - path: models/bertopic.pkl
+      hash: md5
+      md5: 0569426b0755be967d93ce09fdd87e7b
+      size: 274483605
+  sentiment:
+    cmd: python src/03_sentiment.py
+    deps:
+    - path: config/themes_labels.csv
+      hash: md5
+      md5: d3990abacd66ac13ac284b2a4a7310c7
+      size: 1279
+    - path: data/headlines_topics.parquet
+      hash: md5
+      md5: eba24ae1cfedcd2ade0bfecd3bc7560f
+      size: 4776514
+    - path: src/03_sentiment.py
+      hash: md5
+      md5: b0f1e172c4dca06e977b49a4030f3717
+      size: 3677
+    - path: src/common.py
+      hash: md5
+      md5: 44a613b80dac9b2fe1e39bfe649aed3b
+      size: 1358
+    - path: src/schemas.py
+      hash: md5
+      md5: 496cf4339af13b1512fe45de1366079e
+      size: 3442
+    params:
+      params.yaml:
+        sentiment:
+          modele: ProsusAI/finbert
+          batch: 64
+          max_tokens: 64
+    outs:
+    - path: data/headlines_sentiment.parquet
+      hash: md5
+      md5: df2ba0841ad6a09487519014685cb827
+      size: 1996021
+  signal:
+    cmd: python src/04_signal.py
+    deps:
+    - path: data/headlines_sentiment.parquet
+      hash: md5
+      md5: df2ba0841ad6a09487519014685cb827
+      size: 1996021
+    - path: data/headlines_topics.parquet
+      hash: md5
+      md5: eba24ae1cfedcd2ade0bfecd3bc7560f
+      size: 4776514
+    - path: src/04_signal.py
+      hash: md5
+      md5: 069fad5681cb89260202b751075a6a64
+      size: 4514
+    - path: src/common.py
+      hash: md5
+      md5: 44a613b80dac9b2fe1e39bfe649aed3b
+      size: 1358
+    - path: src/schemas.py
+      hash: md5
+      md5: 496cf4339af13b1512fe45de1366079e
+      size: 3442
+    params:
+      params.yaml:
+        signal:
+          fenetre: 12
+          min_historique: 6
+          min_titres: 15
+          seuil_emergent: 2.0
+    outs:
+    - path: data/signal_monthly.parquet
+      hash: md5
+      md5: 5ac17199fb1c31d365705b14d69fee75
+      size: 38890
+  drift:
+    cmd: python src/05_drift.py
+    deps:
+    - path: data/headlines_sentiment.parquet
+      hash: md5
+      md5: df2ba0841ad6a09487519014685cb827
+      size: 1996021
+    - path: src/05_drift.py
+      hash: md5
+      md5: 63ecce38447314786a41d9cf01906e21
+      size: 5083
+    - path: src/common.py
+      hash: md5
+      md5: 44a613b80dac9b2fe1e39bfe649aed3b
+      size: 1358
+    params:
+      params.yaml:
+        drift:
+          reference:
+          - '2010-01-01'
+          - '2014-12-31'
+          courant:
+          - '2018-01-01'
+          - '2020-06-30'
+          seuil_part_colonnes: 0.5
+    outs:
+    - path: reports/drift.html
+      hash: md5
+      md5: 1be32d804c59a3f29e1dc8b4770f3308
+      size: 4082885
+    - path: reports/drift_metrics.json
+      hash: md5
+      md5: 1c5a718b48f41baf76892f6336031f80
+      size: 1422
