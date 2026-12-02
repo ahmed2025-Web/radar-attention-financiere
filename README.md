@@ -1,0 +1,95 @@
+# Radar d'attention financière
+
+Projet personnel de NLP appliqué à la presse financière : **quels thèmes occupent l'actualité, avec quel ton, et lesquels émergent ?**
+
+À partir de ~62 000 titres de presse financière anglophone (2010 à 2020), le pipeline :
+
+1. regroupe les titres par **thème** (topic modeling) ;
+2. mesure l'**attention** portée à chaque thème mois par mois ;
+3. note le **sentiment** de chaque titre avec un modèle spécialisé en finance (FinBERT) ;
+4. combine les deux en un **signal** et détecte les thèmes **émergents** ;
+5. présente le tout dans un **tableau de bord** Streamlit.
+
+> C'est une version miniature d'une chaîne d'analyse documentaire utilisée en gestion d'actifs. Je l'ai construite pour apprendre ; ce n'est pas un outil d'investissement.
+
+## Résultats
+
+Sur 125 mois (février 2010 à juin 2020) et 19 thèmes retenus, le détecteur d'émergence (z-score de l'attention ≥ 2) relève 57 épisodes. Les plus marquants correspondent à des événements que l'on peut vérifier en lisant les titres :
+
+| Mois | Thème | z-score | Ce que disent les titres |
+|---|---|---|---|
+| 2015-01 | Europe, Brexit & Grèce | 18,4 | « ECB warns incoming Greek government », craintes de « Grexit » |
+| 2012-02 | Europe, Brexit & Grèce | 10,6 | « Stocks Turn Lower After Greek Bailout » |
+| 2019-08 | Chine & commerce international | 5,3 | « How China Could Respond To The Latest Tariffs » |
+| 2014-12 | Énergie (pétrole, gaz) | 5,6 | « Oil Stays Low », annonces d'investissement pour 2015 (lien avec la chute du pétrole plausible, moins net) |
+
+Côté sentiment, le thème **Europe, Brexit & Grèce** est le plus négatif (score moyen −0,16) et **Biotech & santé** le plus positif (+0,24). Sur l'ensemble, FinBERT classe 63 % des titres comme neutres, 20 % positifs et 17 % négatifs.
+
+## Pipeline
+
+```
+src/01_prepare_data.py   nettoyage, filtrage des titres au format répétitif, échantillon par mois
+src/02_topics.py         embeddings (MiniLM) + BERTopic (UMAP + HDBSCAN), attention mensuelle
+config/themes_labels.csv nommage manuel des thèmes, exclusion des thèmes "format" ou ambigus
+src/03_sentiment.py      sentiment FinBERT : score = P(positif) - P(négatif)
+src/04_signal.py         z-score glissant de l'attention, signal = z-score x sentiment
+app.py                   tableau de bord Streamlit
+```
+
+**Données** : [`ashraq/financial-news`](https://huggingface.co/datasets/ashraq/financial-news) (Hugging Face), 1,8 million de titres avec date, éditeur et action concernée.
+
+### Choix de méthode
+
+- **Embeddings + BERTopic** plutôt que LDA : les titres sont courts, et les embeddings capturent le sens mieux que le simple comptage de mots.
+- **FinBERT** plutôt qu'un modèle de sentiment généraliste : en finance, « les pertes se réduisent » est positif et « la dette augmente » est négatif, ce qu'un modèle entraîné sur des avis clients rate souvent.
+- **Z-score calculé sur le passé uniquement** (fenêtre de 12 mois décalée d'un mois) : le score d'un mois n'utilise jamais d'information du futur. C'est la règle de base pour un signal.
+- **Attention en part des titres du mois** (et non en nombre) pour que les mois restent comparables.
+
+## Ma démarche, et ce qui n'a pas marché du premier coup
+
+Le premier essai donnait 29 thèmes dont les plus gros étaient inutilisables : « buys, sells, shares » regroupait des ventes d'actions par des dirigeants, un autre groupe les résultats trimestriels. Le modèle regroupait les titres par **format**, pas par **sujet**, parce que le jeu de données est dominé par des titres automatiques sur des entreprises précises.
+
+Corrections apportées :
+- retrait des titres au format répétitif (ventes d'actions, résultats, relèvements de notes, positions de fonds) : environ 248 000 titres écartés ;
+- nettoyage du texte avant calcul des embeddings (codes boursiers, chiffres, suffixes de site) ;
+- liste de mots génériques exclue des mots-clés (« stock », « market », « shares »...) ;
+- **relecture manuelle** des thèmes obtenus : 19 retenus et nommés, 7 écartés comme « formats », 11 comme ambigus (voir `config/themes_labels.csv`).
+
+## Limites (à connaître avant de s'en servir)
+
+- **43 % des titres ne sont dans aucun thème** (cas normal avec HDBSCAN sur ce type de données). Les thèmes retenus ne représentent qu'environ 19 000 titres sur 62 000.
+- **Le nommage des thèmes est subjectif.** Je l'ai fait d'après les mots-clés et la lecture d'exemples ; je n'ai relu en détail que quelques thèmes (Chine, immobilier, Europe, banques, énergie). Les autres noms reposent surtout sur les mots-clés.
+- **Peu de titres par thème et par mois** (15 à 50 pour les épisodes d'émergence) : les z-scores extrêmes (jusqu'à 18) sont instables et ne doivent pas être pris au pied de la lettre. Un seuil sur l'écart-type ou davantage de données les stabiliserait.
+- **L'échantillon est plafonné à 500 titres par mois**, tirés au hasard ; l'attention mesurée est une part de cet échantillon.
+- **Le sentiment est calculé sur les titres seuls**, pas sur les articles complets. Environ 63 % sont jugés neutres, ce qui limite l'information portée par le score.
+- **Le signal n'a pas été confronté à des rendements de marché.** Je n'ai vérifié que la cohérence avec des événements connus (tableau ci-dessus) ; rien ne montre qu'il aurait une valeur prédictive.
+- **Biais du jeu de données** : presse anglophone surtout américaine, quelques éditeurs dominants (Seeking Alpha, Zacks, GuruFocus).
+
+## Pistes d'amélioration
+
+- Tester si l'attention ou le signal précèdent les mouvements d'indices sectoriels (c'est la vraie question).
+- Comparer BERTopic à d'autres approches (LDA, classification zero-shot avec des thèmes définis à l'avance).
+- Utiliser le texte des articles plutôt que les titres, et comparer plusieurs modèles de sentiment.
+- Stabiliser les z-scores (plancher sur l'écart-type, fenêtre plus longue).
+
+## Installation et lancement
+
+Python 3.12, sans carte graphique nécessaire (le calcul des embeddings prend une dizaine de minutes sur CPU, FinBERT une vingtaine).
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements-pipeline.txt
+
+python src/01_prepare_data.py   # télécharge et prépare les données
+python src/02_topics.py         # thèmes et attention
+python src/03_sentiment.py      # sentiment FinBERT
+python src/04_signal.py         # signal et émergence
+streamlit run app.py            # tableau de bord
+```
+
+Les fichiers `data/signal_monthly.parquet` et `data/headlines_sentiment.parquet` sont fournis : on peut lancer le tableau de bord directement, sans refaire les calculs, avec seulement `pip install -r requirements.txt` puis `streamlit run app.py`.
+
+## Outils
+
+Python, pandas, sentence-transformers, BERTopic (UMAP, HDBSCAN), Hugging Face Transformers (FinBERT), scikit-learn, Plotly, Streamlit.
