@@ -14,6 +14,8 @@ Projet personnel de NLP appliqué à la presse financière : **quels thèmes occ
 
 **Démo en ligne : https://radar-attention-financiere.streamlit.app**
 
+Le pipeline est reproductible, validé et surveillé avec des outils MLOps : voir la section [MLOps](#mlops-reproductibilité-validation-et-surveillance).
+
 ## Résultats
 
 Sur 125 mois (février 2010 à juin 2020) et 19 thèmes retenus, le détecteur d'émergence (z-score de l'attention ≥ 2) relève 57 épisodes. Les plus marquants correspondent à des événements que l'on peut vérifier en lisant les titres :
@@ -35,6 +37,11 @@ src/02_topics.py         embeddings (MiniLM) + BERTopic (UMAP + HDBSCAN), attent
 config/themes_labels.csv nommage des thèmes, exclusion des thèmes "format" ou ambigus
 src/03_sentiment.py      sentiment FinBERT : score = P(positif) - P(négatif)
 src/04_signal.py         z-score glissant de l'attention, signal = z-score x sentiment
+src/05_drift.py          rapport de dérive (Evidently)
+src/schemas.py           règles de validation des données (Pandera)
+src/common.py            paramètres et suivi MLflow
+params.yaml, dvc.yaml    réglages et description du pipeline reproductible (DVC)
+tests/, .github/         tests automatiques et intégration continue
 app.py                   tableau de bord Streamlit
 ```
 
@@ -74,6 +81,43 @@ Corrections apportées :
 - Utiliser le texte des articles plutôt que les titres, et comparer plusieurs modèles de sentiment.
 - Stabiliser les z-scores (plancher sur l'écart-type, fenêtre plus longue).
 
+## MLOps : reproductibilité, validation et surveillance
+
+Le pipeline applique des pratiques MLOps **à petite échelle**. Ce n'est pas un système en production : la démo en ligne lit des fichiers déjà calculés.
+
+| Besoin | Outil | Ce qui est fait ici |
+|---|---|---|
+| Pipeline reproductible | DVC (`dvc.yaml`, `params.yaml`) | 5 étapes enchaînées ; `dvc repro` ne relance que ce qui a changé ; tous les réglages sont dans `params.yaml` |
+| Versionner données et modèle | DVC | Les gros fichiers (embeddings, titres préparés, modèle BERTopic) sont dans le cache DVC ; les petits fichiers lus par la démo restent dans git |
+| Valider les données | Pandera (`src/schemas.py`) | Des règles sur la sortie de chaque étape ; une donnée invalide arrête le pipeline. Elles ont révélé 25 valeurs manquantes dans la colonne `emergent`, corrigées |
+| Suivre les exécutions | MLflow (`src/common.py`) | Chaque étape enregistre ses paramètres et ses métriques (nombre de thèmes, part de titres non classés, répartition FinBERT, épisodes émergents...) |
+| Surveiller la dérive | Evidently (`src/05_drift.py`) | Compare 2010-2014 à 2018-2020 ; produit `reports/drift.html` et `reports/drift_metrics.json` |
+| Éviter les régressions | pytest + GitHub Actions | 15 tests : calcul du signal, validité des données versionnées, démarrage du tableau de bord ; la CI vérifie aussi la définition du pipeline DVC |
+
+### Reproductibilité vérifiée
+
+Le pipeline complet a été relancé avec `dvc repro` à partir des données brutes. Résultat : les mêmes 39 thèmes, chaque titre rattaché au même thème, des sorties de FinBERT strictement identiques et le même signal (57 épisodes d'émergence). Seul changement : la colonne `emergent` ne contient plus de valeurs manquantes.
+
+Le test « le signal ne voit pas le futur » a lui-même été vérifié : il échoue bien quand on casse volontairement le calcul pour utiliser la moyenne de toute la période.
+
+### Ce que la surveillance a montré
+
+Entre 2010-2014 et 2018-2020, **6 colonnes sur 8 dérivent**, surtout la longueur des titres (distance 0,88) et l'éditeur (0,67). La composition des sources a beaucoup changé, ce qui explique probablement une partie du décalage de sentiment : le signal est à comparer avec prudence dans le temps. La cause n'a pas été isolée.
+
+### Limites du volet MLOps
+
+- **Pas de mise en production** : il n'y a pas de service qui reçoit de nouvelles données, donc ni surveillance continue (Prometheus, Grafana) ni réentraînement automatique.
+- **FinBERT est un modèle préentraîné**, non réentraîné : on suit sa version, ses sorties et leur dérive. Le modèle de thèmes (BERTopic) est entraîné ici et versionné avec DVC.
+- **Pas de stockage distant DVC** (`dvc push` reste à brancher) et le suivi MLflow est local (`mlflow.db`, non versionné).
+- **Le nommage des thèmes est lié à leurs numéros** (`config/themes_labels.csv`). C'est reproductible ici, mais changer les paramètres de l'étape thèmes oblige à relire ce fichier.
+
+```bash
+dvc repro                                           # relance les étapes nécessaires
+dvc dag                                             # affiche l'enchaînement des étapes
+mlflow ui --backend-store-uri sqlite:///mlflow.db   # consulter les exécutions
+pytest                                              # tests automatiques
+```
+
 ## Installation et lancement
 
 Python 3.12, sans carte graphique nécessaire (le calcul des embeddings prend une dizaine de minutes sur CPU, FinBERT une vingtaine).
@@ -94,4 +138,4 @@ Les fichiers `data/signal_monthly.parquet` et `data/headlines_sentiment.parquet`
 
 ## Outils
 
-Python, pandas, sentence-transformers, BERTopic (UMAP, HDBSCAN), Hugging Face Transformers (FinBERT), scikit-learn, Plotly, Streamlit.
+Python, pandas, sentence-transformers, BERTopic (UMAP, HDBSCAN), Hugging Face Transformers (FinBERT), scikit-learn, Plotly, Streamlit, DVC, MLflow, Pandera, Evidently, pytest, GitHub Actions.
