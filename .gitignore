@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.log
+# fichiers lourds ou reconstructibles avec les scripts
+data/embeddings.npy
+data/headlines.parquet
+data/headlines_topics.parquet

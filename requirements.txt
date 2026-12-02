@@ -1,0 +1,6 @@
+# Dépendances du tableau de bord (app.py) uniquement.
+# Pour refaire les calculs (thèmes, sentiment), voir requirements-pipeline.txt
+streamlit>=1.40
+pandas>=2.2
+plotly>=5.20
+pyarrow>=15
