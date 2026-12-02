@@ -12,6 +12,8 @@ Projet personnel de NLP appliqué à la presse financière : **quels thèmes occ
 
 > C'est une version miniature d'une chaîne d'analyse documentaire utilisée en gestion d'actifs. Je l'ai construite pour apprendre ; ce n'est pas un outil d'investissement.
 
+**Démo en ligne : https://radar-attention-financiere.streamlit.app**
+
 ## Résultats
 
 Sur 125 mois (février 2010 à juin 2020) et 19 thèmes retenus, le détecteur d'émergence (z-score de l'attention ≥ 2) relève 57 épisodes. Les plus marquants correspondent à des événements que l'on peut vérifier en lisant les titres :
