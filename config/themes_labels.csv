@@ -1,0 +1,40 @@
+theme,label,kind
+0,Généraliste (dividendes / portefeuille),format
+1,"Énergie (pétrole, gaz)",theme
+2,Distribution & consommation,theme
+3,"Matières premières (or, acier)",theme
+4,"Taux, dollar & Fed",theme
+5,"Biotech & santé (essais, approbations)",theme
+6,Transport aérien & industrie,theme
+7,"Tech, médias & introductions en bourse",theme
+8,Chine & commerce international,theme
+9,Banques & crédit,theme
+10,Santé & assurance,theme
+11,"Apple, mobile & tech",theme
+12,Énergie canadienne & renouvelables,theme
+13,Avis d'analystes (neutre),format
+14,Immobilier & construction,theme
+15,Publication de résultats,format
+16,Financements & émissions,theme
+17,Ambigu,ambigu
+18,Automobile,theme
+19,Fusions-acquisitions & télécoms,theme
+20,Volumes & transactions du jour,format
+21,"Europe, Brexit & Grèce",theme
+22,Bull / Bear du jour,format
+23,Ambigu,ambigu
+24,Ambigu,ambigu
+25,Ambigu,ambigu
+26,Marchés actions & Fed,theme
+27,Ambigu,ambigu
+28,Marchés actions & Fed,theme
+29,Résultats (BPA / perspectives),format
+30,Volatilité & options,theme
+31,Ambigu,ambigu
+32,Ambigu,ambigu
+33,Ambigu,ambigu
+34,Ambigu,ambigu
+35,Ambigu,ambigu
+36,"Énergie (pétrole, gaz)",theme
+37,Généraliste (revenus / portefeuille),format
+38,Ambigu,ambigu
